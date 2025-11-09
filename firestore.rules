@@ -1,0 +1,36 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Helper function to check if user is authenticated
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    
+    // Helper function to check if user owns the resource
+    function isOwner(ownerId) {
+      return isSignedIn() && request.auth.uid == ownerId;
+    }
+    
+    // Users collection - users can only read/write their own profile
+    match /users/{userId} {
+      allow read: if isSignedIn() && request.auth.uid == userId;
+      allow create: if isSignedIn() && request.auth.uid == userId && request.resource.data.owner_id == userId;
+      allow update, delete: if isSignedIn() && request.auth.uid == userId;
+    }
+    
+    // Mood entries - private to the owner
+    match /mood_entries/{entryId} {
+      allow read, delete: if isSignedIn() && request.auth.uid == resource.data.owner_id;
+      allow create: if isSignedIn() && request.auth.uid == request.resource.data.owner_id;
+      allow update: if isSignedIn() && request.auth.uid == resource.data.owner_id && request.resource.data.owner_id == resource.data.owner_id;
+    }
+    
+    // Calorie entries - private to the owner
+    match /calorie_entries/{entryId} {
+      allow read, delete: if isSignedIn() && request.auth.uid == resource.data.owner_id;
+      allow create: if isSignedIn() && request.auth.uid == request.resource.data.owner_id;
+      allow update: if isSignedIn() && request.auth.uid == resource.data.owner_id && request.resource.data.owner_id == resource.data.owner_id;
+    }
+  }
+}
